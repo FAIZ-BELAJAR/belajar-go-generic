@@ -199,6 +199,10 @@ func TestTypeInference(t *testing.T) {
 	fmt.Println(MinDua(Age(10), Age(6))) // tanpa perlu menuliskan kurung kotak
 }
 
+// Generic Type
+// Sebelumnya kita sudah bahas tentang generic di function
+// Generic juga bisa digunakan ketika membuat type
+
 type Bag[T any] []T
 
 func PrintBag[T any](bag Bag[T]) {
@@ -212,4 +216,103 @@ func TestBag(t *testing.T) {
 	PrintBag(numbers)
 	names := Bag[string]{"Faiz", "Hannan", "Hakim"}
 	PrintBag(names)
+}
+
+// Generic Struct
+// Struct juga mendukung generic
+// Dengan menggunakan generic, kita bisa membuat field dengan tipe data yang sesuai dengan Type Parameter
+
+type Data[T comparable, K any] struct {
+	First  T
+	Second K
+}
+
+func TestStructGeneric(t *testing.T) {
+	var Data Data[uint64, string] = Data[uint64, string]{
+		First:  12,
+		Second: "Faiz",
+	}
+
+	fmt.Println("Data :", Data)
+}
+
+// Generic Method
+// Selain di function, kita juga bisa tambahkan generic di method (function di struct)
+// Namun, generic di methos merupakan generic yang terdapat di struct nya
+// Kita wajib menyebutkan semua type parameter yang terdapat di struct, walaupun tidak kita gunakan misalnya, atau jika tidak ingin kita gunakan, kita bisa gunakan _(garis bawa) sebagai pengganti type parameter nya
+// Method tidak bisa memiliki type parameter yang mirip dengan function
+
+func (d *Data[_, _]) Informasi() {
+	fmt.Printf("Ini adalah data dari data First: %v dan Second: %v", d.First, d.Second)
+}
+
+func TestGenericMethod(t *testing.T) {
+	data := Data[int, bool]{
+		First:  11,
+		Second: true,
+	}
+
+	data.Informasi()
+}
+
+// Generic Interface
+// Generic juga bisa kita gunakan di interface
+// Secara otomatis, semua struct yang ingin mengikuti kontrak interface tersebut harus menggunakan generic juga
+
+type GetterSetter[T comparable] interface {
+	GetValue() T
+	SetValue(v T)
+}
+
+type MyData[T comparable] struct {
+	Data T
+}
+
+func (d *MyData[T]) GetValue() T {
+	return d.Data
+}
+
+func (d *MyData[T]) SetValue(v T) {
+	d.Data = v
+}
+
+func ChangeValue[T comparable](param GetterSetter[T], value T) T {
+	param.SetValue(value)
+	return param.GetValue()
+}
+
+func TestGenericInterface(t *testing.T) {
+	data := MyData[int16]{}
+	fmt.Println(ChangeValue[int16](&data, 11))
+}
+
+// In Line Type Constraint
+// Sebelum-sebelumnya, kita selalu menggunakan type declaration atau type set ketika membuat type constraint di type parameter
+// Sebenarnya tidak ada kewajiban kita harus membuat type declaration atau type set jika kita ingin membuat type parameter, kita bisa gunakan secara langsung (in line) pada type constraint, misalnya di awal kita sudah membahas tentang interface{}(kosong). tapi kita selalu gunakan type declaration any
+// Jika kita mau, kita juga bisa langsung gunakan interface {int |float32|float64} dibanding membuat type set Number misalnya
+
+func PertambahanBulatPositif[T uint8 | uint16 | uint | uint32 | uint64](a1 T, a2 T) T {
+	return a1 + a2
+}
+
+func TestInLineTypeConstraint(t *testing.T) {
+	fmt.Println(PertambahanBulatPositif[uint64](112, 112))
+}
+
+// Generic di Type Parameter
+// Kadang pada kasus tertentu, ada kebutuhan kita menggunakan type parameter yang ternyata type tersebut juga generic atau memiliki type parameter
+// Kita juga bisa menggnakan in line type constraint agar lebih mudah, dengan cara menambahkan type parameter selanjutnya misal
+// [S interface{[]E}, E interface{}], artinya S harus slice element E, dimana E boleh tipe apapun
+// [S[]E, E any], artinya S harus slice element E, dimana E boleh tipe apapun
+
+func GetFirst[T []E, E any](data T) E {
+	return data[0]
+}
+
+func TestGenericTypeParameter(t *testing.T) {
+	datanya := []string{
+		"Makan", "Atap", "Blay",
+	}
+
+	fmt.Println(GetFirst[[]string, string](datanya))
 }
